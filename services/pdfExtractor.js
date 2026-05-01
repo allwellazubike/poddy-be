@@ -1,4 +1,5 @@
-import { PDFServices, ExtractPDF } from "@adobe/pdfservices-node-sdk";
+import adobeSdk from "@adobe/pdfservices-node-sdk";
+const { PDFServices, ExtractPDF } = adobeSdk;
 
 /**
  * Extracts structured content from a PDF file buffer.
@@ -8,14 +9,15 @@ import { PDFServices, ExtractPDF } from "@adobe/pdfservices-node-sdk";
  */
 export async function extractPDF(fileBuffer) {
   // using OAuth Server-to-Server credentials
-  const credentials = PDFServices.Credentials.servicePrincipalCredentialsBuilder()
-    .withClientId(process.env.ADOBE_CLIENT_ID)
-    .withClientSecret(process.env.ADOBE_CLIENT_SECRET)
-    .build();
+  const credentials =
+    PDFServices.Credentials.servicePrincipalCredentialsBuilder()
+      .withClientId(process.env.ADOBE_CLIENT_ID)
+      .withClientSecret(process.env.ADOBE_CLIENT_SECRET)
+      .build();
 
   const pdfServices = new PDFServices({ credentials });
 
-  // upload the file to adobe's temporary cloud storage
+  // upload the file to adobes tempirary cloud storage
   const inputAsset = await pdfServices.upload({
     mediaType: "application/pdf",
     data: fileBuffer,
@@ -37,12 +39,14 @@ export async function extractPDF(fileBuffer) {
   }
   const zipBuffer = Buffer.concat(chunks);
 
-  const { unzipSync } = await import('fflate');
+  const { unzipSync } = await import("fflate");
   const unzipped = unzipSync(new Uint8Array(zipBuffer));
-  const jsonFile = unzipped['structuredData.json'];
+  const jsonFile = unzipped["structuredData.json"];
 
   if (!jsonFile) {
-    throw new Error('Extraction failed: structuredData.json not found in result.');
+    throw new Error(
+      "Extraction failed: structuredData.json not found in result.",
+    );
   }
 
   return JSON.parse(new TextDecoder().decode(jsonFile));
