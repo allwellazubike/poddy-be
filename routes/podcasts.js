@@ -3,6 +3,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sql from '../config/neon.js';
 import { extractPDF } from '../services/pdfExtractor.js';
+import { generatePodcastScript } from '../services/scriptGenerator.js'; 
 
 const router = Router();
 // use memory storage so the file is available as a buffer in req.file.buffer
@@ -26,10 +27,36 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
     `;
 
     // start the extraction process in the background
-    processExtraction(podcastId, req.file.buffer).catch(err => {
-      console.error(`Extraction failed for podcast ${podcastId}:`, err);
-      sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
-    });
+    async function processExtraction(podcastId, fileBuffer) {
+  try {
+    // Phase 1: Adobe Extraction
+    await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
+    const extractedData = await extractPDF(fileBuffer);
+    
+    // Save Adobe's JSON and move to the writing phase
+    await sql`
+      UPDATE podcasts 
+      SET extracted_json = ${extractedData}, status = 'writing' 
+      WHERE id = ${podcastId}
+    `;
+
+    // Phase 2: Gemini Script Generation
+    const scriptJson = await generatePodcastScript(extractedData);
+    
+    // Save Gemini's script array and mark as ready for Text-to-Speech
+    await sql`
+      UPDATE podcasts 
+      SET script = ${scriptJson}, status = 'synthesizing' 
+      WHERE id = ${podcastId}
+    `;
+
+    console.log(`✅ Highly realistic script generated for ${podcastId}`);
+
+  } catch (error) {
+    console.error(`Pipeline failed for podcast ${podcastId}:`, error);
+    await sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
+  }
+}
 
     // respond to the client immediately
     res.status(202).json({

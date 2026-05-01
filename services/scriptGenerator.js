@@ -15,7 +15,6 @@ export async function generatePodcastScript(extractedData) {
     throw new Error('No text found in the extracted document.');
   }
 
-  // 2. The Supercharged "NotebookLM" Prompt
   const prompt = `
     You are an expert audio producer writing a highly realistic, unscripted-sounding podcast. 
     Analyze the provided document and create a deeply engaging conversation between two hosts.
