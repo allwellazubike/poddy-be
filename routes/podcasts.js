@@ -1,3 +1,4 @@
+// routes/podcasts.js
 import { Router } from 'express';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
@@ -6,7 +7,6 @@ import { extractPDF } from '../services/pdfExtractor.js';
 import { generatePodcastScript } from '../services/scriptGenerator.js'; 
 
 const router = Router();
-// use memory storage so the file is available as a buffer in req.file.buffer
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 
 // POST /api/podcasts/upload
@@ -15,73 +15,76 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
     return res.status(400).json({ error: 'No PDF file uploaded.' });
   }
 
-  // clerk middleware provides the authenticated user ID as req.auth.userId
-  const userId = req.auth.userId;
+  const userId = req.auth.userId; 
   const podcastId = uuidv4();
 
   try {
-    // create a database record for the podcast
+    // 1. Initial Insert
     await sql`
       INSERT INTO podcasts (id, user_id, original_filename, status)
       VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded')
     `;
 
-    // start the extraction process in the background
-    async function processExtraction(podcastId, fileBuffer) {
+    // 2. 🔥 THE FIX: Actually CALL the function here
+    // We don't 'await' it so the user gets an immediate response
+    processExtraction(podcastId, req.file.buffer).catch(err => {
+      console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
+    });
+
+    // 3. Respond to client
+    res.status(202).json({
+      id: podcastId,
+      status: 'uploaded',
+      message: 'Processing started. Watch your terminal for progress.'
+    });
+
+  } catch (error) {
+    console.error("🔴 Failed to initialize upload:", error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+/**
+ * 🎙️ MASTER BACKGROUND WORKER
+ * Handles Adobe Extraction -> Gemini Scripting
+ */
+async function processExtraction(podcastId, fileBuffer) {
   try {
-    // Phase 1: Adobe Extraction
+    console.log(`\n--- 🚀 Starting Pipeline for: ${podcastId} ---`);
+
+    // --- PHASE 1: ADOBE ---
     await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
-    const extractedData = await extractPDF(fileBuffer);
+    console.log("⏳ Step 1: Adobe is extracting PDF structure...");
     
-    // Save Adobe's JSON and move to the writing phase
+    const extractedData = await extractPDF(fileBuffer);
+    console.log("✅ Step 1 Complete: Data extracted.");
+    
+    // Save extraction and move to writing
     await sql`
       UPDATE podcasts 
       SET extracted_json = ${extractedData}, status = 'writing' 
       WHERE id = ${podcastId}
     `;
 
-    // Phase 2: Gemini Script Generation
+    // --- PHASE 2: GEMINI ---
+    console.log("⏳ Step 2: Gemini is writing the NotebookLM-style script...");
     const scriptJson = await generatePodcastScript(extractedData);
+    console.log("✅ Step 2 Complete: Script generated.");
     
-    // Save Gemini's script array and mark as ready for Text-to-Speech
+    // Save script and mark as ready for TTS
     await sql`
       UPDATE podcasts 
-      SET script = ${scriptJson}, status = 'synthesizing' 
+      SET script = ${JSON.stringify(scriptJson)}, status = 'synthesizing' 
       WHERE id = ${podcastId}
     `;
 
-    console.log(`✅ Highly realistic script generated for ${podcastId}`);
+    console.log(`--- ✨ SUCCESS: ${podcastId} is ready for audio! ---\n`);
 
   } catch (error) {
-    console.error(`Pipeline failed for podcast ${podcastId}:`, error);
+    console.error(`\n❌ PIPELINE CRASHED for ${podcastId}:`);
+    console.error(error);
     await sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
   }
-}
-
-    // respond to the client immediately
-    res.status(202).json({
-      id: podcastId,
-      status: 'uploaded',
-      message: 'Extraction started. Poll GET /api/podcasts/:id/status to check progress.'
-    });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Failed to initialize podcast generation.' });
-  }
-});
-
-// background task (would move to a dedicated 'workers/' folder later)
-async function processExtraction(podcastId, fileBuffer) {
-  await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
-  
-  const extractedData = await extractPDF(fileBuffer);
-  
-  await sql`
-    UPDATE podcasts
-    SET extracted_json = ${extractedData}, status = 'extracted'
-    WHERE id = ${podcastId}
-  `;
 }
 
 // GET /api/podcasts/:id/status

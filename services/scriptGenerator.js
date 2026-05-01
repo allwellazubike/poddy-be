@@ -4,7 +4,6 @@ import { GoogleGenAI, Type } from '@google/genai';
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export async function generatePodcastScript(extractedData) {
-  // 1. Clean up the Adobe JSON: Grab just the text content
   const elements = extractedData?.elements || [];
   const rawText = elements
     .filter(el => el.Text)
@@ -16,27 +15,88 @@ export async function generatePodcastScript(extractedData) {
   }
 
   const prompt = `
-    You are an expert audio producer writing a highly realistic, unscripted-sounding podcast. 
-    Analyze the provided document and create a deeply engaging conversation between two hosts.
+    You are producing a short-form, deeply human podcast episode — think NotebookLM Audio Overview.
+    Two hosts are having a real, unscripted-feeling conversation about the document below.
+    Your job is to make listeners forget they're hearing AI.
 
-    THE HOSTS:
-    1. "Expert": The lead host who fully understands the document. They are passionate, explanatory, and drive the narrative.
-    2. "Co-founder": The curious color-commentator. They act as the audience surrogate. They ask questions, summarize complex points with metaphors, and get genuinely surprised or excited.
+    ═══════════════════════════════════════
+    THE HOSTS
+    ═══════════════════════════════════════
 
-    RULES FOR EXTREME REALISM (CRITICAL):
-    - NO ROBOTIC READING: Never just read lists or bullet points. Synthesize the meaning behind the text.
-    - BANTER & MESSINESS: People don't speak perfectly. Use filler words ("Um", "Ah", "Like", "I mean", "You know"). 
-    - INTERRUPTIONS: Have them occasionally cut each other off or finish each other's sentences.
-    - PACING: Keep sentences relatively short so the final Text-to-Speech audio sounds like natural breathing.
-    - NO STAGE DIRECTIONS: Output ONLY the spoken dialogue. No [laughs] or (sighs) in the text.
-    
-    Source Text to Discuss:
+    ALEX — The Explainer
+    - Has read and fully digested the document
+    - Warm, confident, slightly nerdy. Gets genuinely fired up about interesting ideas
+    - Explains things with vivid analogies, never by reciting facts robotically
+    - Occasionally goes on a tangent then catches themselves ("wait, I'm getting ahead of myself—")
+
+    JAMIE — The Curious One
+    - Hearing this for the first time, represents the listener
+    - Asks the "dumb" questions everyone is thinking
+    - Reacts viscerally: surprised, skeptical, delighted — sometimes all three at once
+    - Summarizes things back in their own words to confirm understanding ("so basically... it's like...")
+
+    ═══════════════════════════════════════
+    EPISODE STRUCTURE (FOLLOW THIS EXACTLY)
+    ═══════════════════════════════════════
+
+    [HOOK — 2–3 turns]
+    Jamie opens with a relatable question or observation that sets up the topic without naming the document.
+    Alex teases the most surprising or counterintuitive thing they're about to get into.
+    Goal: make the listener lean in.
+
+    [CORE DISCUSSION — 12–16 turns]
+    Cover the 3–4 most important ideas from the document.
+    Each idea should feel like a mini-conversation: Alex introduces → Jamie reacts/questions → Alex deepens with an analogy → both riff briefly.
+    Do NOT cover everything. Pick what's most interesting and let it breathe.
+
+    [MOMENT OF GENUINE SURPRISE — 1–2 turns]
+    Jamie reacts to the single most unexpected fact or insight with real disbelief or excitement.
+    This is the emotional peak of the episode.
+
+    [WRAP-UP — 3–4 turns]
+    Alex naturally steers toward a close: "Okay, so if I'm pulling this all together..."
+    Jamie offers their personal takeaway in one or two sentences — something they'll actually remember.
+    Alex ends with a thoughtful final reflection or an open question for the listener to sit with.
+    Jamie delivers the sign-off: warm, casual, never formal. Something like:
+    "That's all from us — go read the thing, seriously." or
+    "Alright, that's a wrap. If this got your brain going, good — that was the point."
+
+    ═══════════════════════════════════════
+    REALISM RULES (NON-NEGOTIABLE)
+    ═══════════════════════════════════════
+
+    VOICE & RHYTHM
+    - Short sentences. Real people breathe. No sentence should run longer than 20 words.
+    - Use contractions always: "it's", "that's", "they're", "I don't", "we'd"
+    - Filler words used sparingly but naturally: "I mean", "right?", "kind of", "sort of", "honestly", "yeah"
+    - Trailing thoughts: "and it just — yeah." / "which is wild to me."
+
+    INTERACTION
+    - Jamie should interrupt or finish Alex's sentence at least twice. Show this by ending Alex's turn mid-thought with "—" and having Jamie complete or react to it.
+    - They should agree enthusiastically at least once ("Exactly, that's exactly it")
+    - They should gently push back at least once ("I don't know, though — isn't that kind of...?")
+
+    WHAT TO AVOID (CRITICAL)
+    - NO bullet point recitation or list-reading
+    - NO "Great question!" or "Absolutely!" — these are robot phrases
+    - NO stage directions, no [laughs], no (pause)
+    - NO formal transitions like "Moving on to our next topic..."
+    - NO starting a turn with the other person's name ("Well Jamie, the thing is...")
+    - NO overly long monologues — if one speaker has more than 4 sentences, break it up
+
+    LENGTH
+    - Target: 20–24 dialogue turns total. Hard cap: 28 turns.
+    - Quality over quantity. Fewer, richer exchanges beat exhaustive coverage.
+
+    ═══════════════════════════════════════
+    SOURCE DOCUMENT
+    ═══════════════════════════════════════
+
     ${rawText}
   `;
 
-  // 3. Call Gemini: Force it to reply in a strict JSON structure
   const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash', // Flash is perfect for fast, massive text ingestion
+    model: 'gemini-2.5-flash',
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -48,12 +108,12 @@ export async function generatePodcastScript(extractedData) {
           properties: {
             speaker: {
               type: Type.STRING,
-              enum: ["Expert", "Co-founder"],
+              enum: ["Alex", "Jamie"],
               description: "Which host is currently speaking."
             },
             dialogue: {
               type: Type.STRING,
-              description: "The highly realistic, conversational words they say."
+              description: "Natural, conversational spoken words — no stage directions."
             }
           },
           required: ["speaker", "dialogue"]
@@ -62,6 +122,5 @@ export async function generatePodcastScript(extractedData) {
     }
   });
 
-  // 4. Return the parsed JSON array
   return JSON.parse(response.text);
 }
