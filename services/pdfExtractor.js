@@ -1,52 +1,69 @@
+// services/pdfExtractor.js
+import { Readable } from 'stream';
 import adobeSdk from "@adobe/pdfservices-node-sdk";
-const { PDFServices, ExtractPDF } = adobeSdk;
 
-/**
- * Extracts structured content from a PDF file buffer.
- * Now using OAuth Server-to-Server, which is simpler and more secure.
- * @param {Buffer} fileBuffer - The uploaded PDF file as a buffer.
- * @returns {Promise<Object>} - The structured JSON data from Adobe.
- */
+// Destructure exactly what we need from the V4 SDK
+const { 
+  ServicePrincipalCredentials, 
+  PDFServices, 
+  MimeType, 
+  ExtractPDFJob, 
+  ExtractPDFParams, 
+  ExtractElementType, 
+  ExtractPDFResult 
+} = adobeSdk;
+
 export async function extractPDF(fileBuffer) {
-  // using OAuth Server-to-Server credentials
-  const credentials =
-    PDFServices.Credentials.servicePrincipalCredentialsBuilder()
-      .withClientId(process.env.ADOBE_CLIENT_ID)
-      .withClientSecret(process.env.ADOBE_CLIENT_SECRET)
-      .build();
+  // 1. Modern V4 Credential Setup (No more "Builder")
+  const credentials = new ServicePrincipalCredentials({
+    clientId: process.env.ADOBE_CLIENT_ID,
+    clientSecret: process.env.ADOBE_CLIENT_SECRET
+  });
 
   const pdfServices = new PDFServices({ credentials });
 
-  // upload the file to adobes tempirary cloud storage
+  // 2. Convert multer's Buffer to a Node Stream (Required in V4)
+  const readStream = Readable.from(fileBuffer);
   const inputAsset = await pdfServices.upload({
-    mediaType: "application/pdf",
-    data: fileBuffer,
+    readStream,
+    mimeType: MimeType.PDF
   });
 
-  // define and submit the extraction job
-  const job = new ExtractPDF({ inputAsset });
-  const pollingURL = await pdfServices.submit({ job });
+  // 3. Configure the Extraction Job (Text and Tables)
+  const params = new ExtractPDFParams({
+    elementsToExtract: [
+      ExtractElementType.TEXT, 
+      ExtractElementType.TABLES
+    ]
+  });
+  
+  const job = new ExtractPDFJob({ inputAsset, params });
 
-  // wait for the job to complete and get the result
-  const pdfServicesResponse = await pdfServices.getJobResult(pollingURL);
+  // 4. Submit and Wait for Completion
+  const pollingURL = await pdfServices.submit({ job });
+  const pdfServicesResponse = await pdfServices.getJobResult({ 
+    pollingURL, 
+    resultType: ExtractPDFResult 
+  });
+
+  // download the structured data archive
   const resultAsset = pdfServicesResponse.result.resource;
   const streamAsset = await pdfServices.getContent({ asset: resultAsset });
 
-  // collect the result which is a zip file containing the json
+  // collect the zip chunks
   const chunks = [];
   for await (const chunk of streamAsset.readStream) {
     chunks.push(chunk);
   }
   const zipBuffer = Buffer.concat(chunks);
 
-  const { unzipSync } = await import("fflate");
+  // 7. Unzip and extract the structured JSON
+  const { unzipSync } = await import('fflate');
   const unzipped = unzipSync(new Uint8Array(zipBuffer));
-  const jsonFile = unzipped["structuredData.json"];
+  const jsonFile = unzipped['structuredData.json'];
 
   if (!jsonFile) {
-    throw new Error(
-      "Extraction failed: structuredData.json not found in result.",
-    );
+    throw new Error('Extraction failed: structuredData.json not found.');
   }
 
   return JSON.parse(new TextDecoder().decode(jsonFile));
