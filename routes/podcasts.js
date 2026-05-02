@@ -66,7 +66,7 @@ async function processExtraction(podcastId, fileBuffer) {
       WHERE id = ${podcastId}
     `;
 
-    // --- PHASE 2: GEMINI ---
+    // PHASE 2: GEMINI 
     console.log("⏳ Step 2: Gemini is writing the NotebookLM-style script...");
     const scriptJson = await generatePodcastScript(extractedData);
     console.log("✅ Step 2 Complete: Script generated.");
