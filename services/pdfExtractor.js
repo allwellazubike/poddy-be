@@ -57,7 +57,7 @@ export async function extractPDF(fileBuffer) {
   }
   const zipBuffer = Buffer.concat(chunks);
 
-  // 7. Unzip and extract the structured JSON
+  // unzip and extract the structured JSON
   const { unzipSync } = await import('fflate');
   const unzipped = unzipSync(new Uint8Array(zipBuffer));
   const jsonFile = unzipped['structuredData.json'];
