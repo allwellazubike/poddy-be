@@ -1,8 +1,7 @@
-// services/pdfExtractor.js
 import { Readable } from 'stream';
 import adobeSdk from "@adobe/pdfservices-node-sdk";
 
-// destructure exactly what we need from the V4 SDK
+// destructure what i need from the V4 SDK
 const { 
   ServicePrincipalCredentials, 
   PDFServices, 
