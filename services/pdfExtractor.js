@@ -39,7 +39,7 @@ export async function extractPDF(fileBuffer) {
   
   const job = new ExtractPDFJob({ inputAsset, params });
 
-  // 4. Submit and Wait for Completion
+  // submit and Wait for Completion
   const pollingURL = await pdfServices.submit({ job });
   const pdfServicesResponse = await pdfServices.getJobResult({ 
     pollingURL, 
