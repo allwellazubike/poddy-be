@@ -29,7 +29,7 @@ export async function extractPDF(fileBuffer) {
     mimeType: MimeType.PDF
   });
 
-  // 3. Configure the Extraction Job (Text and Tables)
+  // configure the Extraction Job (Text and Tables)
   const params = new ExtractPDFParams({
     elementsToExtract: [
       ExtractElementType.TEXT, 
