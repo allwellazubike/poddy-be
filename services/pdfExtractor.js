@@ -2,7 +2,7 @@
 import { Readable } from 'stream';
 import adobeSdk from "@adobe/pdfservices-node-sdk";
 
-// Destructure exactly what we need from the V4 SDK
+// destructure exactly what we need from the V4 SDK
 const { 
   ServicePrincipalCredentials, 
   PDFServices, 
@@ -14,7 +14,7 @@ const {
 } = adobeSdk;
 
 export async function extractPDF(fileBuffer) {
-  // 1. Modern V4 Credential Setup (No more "Builder")
+  // modern V4 Credential Setup (No more "Builder")
   const credentials = new ServicePrincipalCredentials({
     clientId: process.env.ADOBE_CLIENT_ID,
     clientSecret: process.env.ADOBE_CLIENT_SECRET
@@ -22,7 +22,7 @@ export async function extractPDF(fileBuffer) {
 
   const pdfServices = new PDFServices({ credentials });
 
-  // 2. Convert multer's Buffer to a Node Stream (Required in V4)
+  // convert multer's Buffer to a Node Stream (Required in V4)
   const readStream = Readable.from(fileBuffer);
   const inputAsset = await pdfServices.upload({
     readStream,
