@@ -45,7 +45,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
 });
 
 /**
- * 🎙️ MASTER BACKGROUND WORKER
+ * MASTER BACKGROUND WORKER
  * Handles Adobe Extraction -> Gemini Scripting
  */
 async function processExtraction(podcastId, fileBuffer) {
