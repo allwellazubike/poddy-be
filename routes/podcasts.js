@@ -71,7 +71,7 @@ async function processExtraction(podcastId, fileBuffer) {
     const scriptJson = await generatePodcastScript(extractedData);
     console.log("✅ Step 2 Complete: Script generated.");
     
-    // Save script and mark as ready for TTS
+    // save script and mark as ready for TTS
     await sql`
       UPDATE podcasts 
       SET script = ${JSON.stringify(scriptJson)}, status = 'synthesizing' 
