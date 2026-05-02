@@ -52,7 +52,7 @@ async function processExtraction(podcastId, fileBuffer) {
   try {
     console.log(`\n--- 🚀 Starting Pipeline for: ${podcastId} ---`);
 
-    // --- PHASE 1: ADOBE ---
+    // --- PHASE 1: ADOBE 
     await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
     console.log("⏳ Step 1: Adobe is extracting PDF structure...");
     
