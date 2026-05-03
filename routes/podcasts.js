@@ -25,7 +25,6 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
       VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded')
     `;
 
-    // 2. 🔥 THE FIX: Actually CALL the function here
     // We don't 'await' it so the user gets an immediate response
     processExtraction(podcastId, req.file.buffer).catch(err => {
       console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
@@ -44,14 +43,12 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
   }
 });
 
-/**
- * Handles Adobe Extraction -> Gemini Scripting
- */
+// adobe handles extracting and gemini handles scripting 
 async function processExtraction(podcastId, fileBuffer) {
   try {
     console.log(`\n--- 🚀 Starting Pipeline for: ${podcastId} ---`);
 
-    // --- PHASE 1: ADOBE 
+    // phase 1 adobe
     await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
     console.log("⏳ Step 1: Adobe is extracting PDF structure...");
     
@@ -98,6 +95,7 @@ router.get('/:id/status', async (req, res) => {
   }
 
   res.json({ id: podcast.id, status: podcast.status });
+
 });
 
 export default router;
