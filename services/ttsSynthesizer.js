@@ -62,17 +62,25 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
   const chunkPaths = [];
   console.log(`🎙️ TTS: Generating ${script.length} lines of dialogue via Deepgram Aura...`);
 
+  // We will store whoever speaks first here
+  let hostName = null;
+
   for (let i = 0; i < script.length; i++) {
     const turn = script[i];
-    // Assign voice based on the speaker name Gemini gave us
-    const voiceName = turn.speaker === 'Expert' ? VOICE_EXPERT : VOICE_COHOST;
+    
+    // The very first time the loop runs, save the first speaker's name
+    if (!hostName) {
+      hostName = turn.speaker;
+    }
+
+    const voiceName = (turn.speaker === hostName) ? VOICE_EXPERT : VOICE_COHOST;
+    
     const chunkFile = path.join(outputDir, `temp_line_${i}_${uuidv4()}.mp3`);
     
     await generateDeepgramLine(turn.dialogue, voiceName, chunkFile);
     chunkPaths.push(chunkFile);
     
-    // Terminal progress bar
-    process.stdout.write(`\r TTS: Successfully generated line ${i + 1}/${script.length}`);
+    process.stdout.write(`\r🎙️ TTS: Successfully generated line ${i + 1}/${script.length}`);
   }
 
   console.log('\n TTS: All lines generated! Merging audio with FFmpeg...');
