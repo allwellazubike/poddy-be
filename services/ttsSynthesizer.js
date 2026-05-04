@@ -26,6 +26,14 @@ function mergeAudioBuffers(inputFiles, outputFile) {
  * Helper to hit the Deepgram API and save the MP3 directly
  */
 async function generateDeepgramLine(text, voiceModel, filepath) {
+
+      const cleanText = text
+    .replace(/\*\*(.*?)\*\*/g, '$1')  // **bold** → bold
+    .replace(/\*(.*?)\*/g, '$1')       // *italic* → italic
+    .replace(/`(.*?)`/g, '$1')         // `code` → code
+    .replace(/#{1,6}\s/g, '')          // # headings → plain text
+    .replace(/>\s/g, '')               // > blockquotes → plain text
+
   const DEEPGRAM_URL = `https://api.deepgram.com/v1/speak?model=${voiceModel}&encoding=mp3`;
   
   const response = await fetch(DEEPGRAM_URL, {
@@ -34,7 +42,7 @@ async function generateDeepgramLine(text, voiceModel, filepath) {
       'Authorization': `Token ${process.env.DEEPGRAM_API_KEY}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ text: text })
+    body: JSON.stringify({ text: cleanText })
   });
 
   if (!response.ok) {

@@ -146,6 +146,8 @@ export async function generatePodcastScript(extractedData) {
     - NO starting a turn with the other person's name ("Well Jamie, the thing is...")
     - NO overly long monologues — if one speaker has more than 4 sentences, break it up
     - NO summarising the document from the top — jump straight into what's interesting
+    - NO markdown formatting of any kind — no *asterisks*, no **bold**, 
+    - NO backticks, no hyphens as bullet points. Plain spoken words only.
 
     LENGTH
     - Target: ${targetTurns} dialogue turns total.
