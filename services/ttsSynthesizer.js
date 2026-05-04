@@ -62,18 +62,12 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
   const chunkPaths = [];
   console.log(`🎙️ TTS: Generating ${script.length} lines of dialogue via Deepgram Aura...`);
 
-  // We will store whoever speaks first here
-  let hostName = null;
-
+  // Loop through the script
   for (let i = 0; i < script.length; i++) {
     const turn = script[i];
     
-    // The very first time the loop runs, save the first speaker's name
-    if (!hostName) {
-      hostName = turn.speaker;
-    }
-
-    const voiceName = (turn.speaker === hostName) ? VOICE_EXPERT : VOICE_COHOST;
+    // We explicitly assign Alex to the Male Expert voice, and Jamie to the Female Co-host voice
+    const voiceName = turn.speaker === 'Alex' ? VOICE_EXPERT : VOICE_COHOST;
     
     const chunkFile = path.join(outputDir, `temp_line_${i}_${uuidv4()}.mp3`);
     
@@ -83,7 +77,7 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
     process.stdout.write(`\r🎙️ TTS: Successfully generated line ${i + 1}/${script.length}`);
   }
 
-  console.log('\n TTS: All lines generated! Merging audio with FFmpeg...');
+  console.log('\n🎙️ TTS: All lines generated! Merging audio with FFmpeg...');
 
   if (chunkPaths.length === 1) {
     await fs.move(chunkPaths[0], finalPath, { overwrite: true });
@@ -94,6 +88,6 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
   // Clean up the temporary single-line files
   await Promise.all(chunkPaths.map(p => fs.unlink(p).catch(() => {})));
 
-  console.log(`TTS: Final podcast ready at -> ${finalPath}`);
+  console.log(` TTS: Final podcast ready at -> ${finalPath}`);
   return finalPath;
 }
