@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import sql from '../config/neon.js';
 import { extractPDF } from '../services/pdfExtractor.js';
 import { generatePodcastScript } from '../services/scriptGenerator.js'; 
+import { synthesizePodcast } from '../services/ttsSynthesizer.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
@@ -74,10 +75,23 @@ async function processExtraction(podcastId, fileBuffer) {
       WHERE id = ${podcastId}
     `;
 
-    console.log(`---  SUCCESS: ${podcastId} is ready for audio! ---\n`);
+    // phase 3 deepgram TTS
+    console.log("Deepgram is generating the audio...");
+    // We name the file the same as the podcast ID for easy retrieval
+    const audioFilename = `${podcastId}.mp3`;
+    const finalAudioPath = await synthesizePodcast(scriptJson, 'audio', audioFilename);
+
+    // save final audio path and mark as complete
+    await sql`
+      UPDATE podcasts 
+      SET audio_url = ${finalAudioPath}, status = 'done' 
+      WHERE id = ${podcastId}
+    `;
+
+    console.log(`--- ✨ SUCCESS: ${podcastId} is fully complete! ---\n`);
 
   } catch (error) {
-    console.error(`\n PIPELINE CRASHED for ${podcastId}:`);
+    console.error(`\n🔴 PIPELINE CRASHED for ${podcastId}:`);
     console.error(error);
     await sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
   }
