@@ -60,7 +60,7 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
   if (!script || script.length === 0) throw new Error('TTS Error: The script array is empty.');
 
   const chunkPaths = [];
-  console.log(`🎙️ TTS: Generating ${script.length} lines of dialogue via Deepgram Aura...`);
+  console.log(`TTS: Generating ${script.length} lines of dialogue via Deepgram Aura...`);
 
   // Loop through the script
   for (let i = 0; i < script.length; i++) {
@@ -74,10 +74,10 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
     await generateDeepgramLine(turn.dialogue, voiceName, chunkFile);
     chunkPaths.push(chunkFile);
     
-    process.stdout.write(`\r🎙️ TTS: Successfully generated line ${i + 1}/${script.length}`);
+    process.stdout.write(`\rTTS: Successfully generated line ${i + 1}/${script.length}`);
   }
 
-  console.log('\n🎙️ TTS: All lines generated! Merging audio with FFmpeg...');
+  console.log('\nTTS: All lines generated! Merging audio with FFmpeg...');
 
   if (chunkPaths.length === 1) {
     await fs.move(chunkPaths[0], finalPath, { overwrite: true });
