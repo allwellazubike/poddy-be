@@ -50,22 +50,22 @@ async function processExtraction(podcastId, fileBuffer) {
 
     // phase 1 adobe
     await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
-    console.log("⏳ Step 1: Adobe is extracting PDF structure...");
+    console.log("Adobe is extracting PDF structure...");
     
     const extractedData = await extractPDF(fileBuffer);
-    console.log("✅ Step 1 Complete: Data extracted.");
+    console.log("Data extracted.");
     
-    // Save extraction and move to writing
+    // save extraction and move to writing
     await sql`
       UPDATE podcasts 
       SET extracted_json = ${extractedData}, status = 'writing' 
       WHERE id = ${podcastId}
     `;
 
-    // PHASE 2: GEMINI 
-    console.log("⏳ Step 2: Gemini is writing the NotebookLM-style script...");
+    // phase 2 gemini
+    console.log("Gemini is writing the script...");
     const scriptJson = await generatePodcastScript(extractedData);
-    console.log("✅ Step 2 Complete: Script generated.");
+    console.log("Script generated.");
     
     // save script and mark as ready for TTS
     await sql`
@@ -74,10 +74,10 @@ async function processExtraction(podcastId, fileBuffer) {
       WHERE id = ${podcastId}
     `;
 
-    console.log(`--- ✨ SUCCESS: ${podcastId} is ready for audio! ---\n`);
+    console.log(`---  SUCCESS: ${podcastId} is ready for audio! ---\n`);
 
   } catch (error) {
-    console.error(`\n❌ PIPELINE CRASHED for ${podcastId}:`);
+    console.error(`\n PIPELINE CRASHED for ${podcastId}:`);
     console.error(error);
     await sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
   }
