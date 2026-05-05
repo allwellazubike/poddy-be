@@ -1,7 +1,7 @@
 import { Readable } from 'stream';
 import adobeSdk from "@adobe/pdfservices-node-sdk";
 
-// destructure what i need from the V4 SDK
+// 1. We added ClientConfig to the imports here
 const { 
   ServicePrincipalCredentials, 
   PDFServices, 
@@ -9,17 +9,27 @@ const {
   ExtractPDFJob, 
   ExtractPDFParams, 
   ExtractElementType, 
-  ExtractPDFResult 
+  ExtractPDFResult,
+  ClientConfig 
 } = adobeSdk;
 
 export async function extractPDF(fileBuffer) {
-  // modern V4 Credential Setup (No more "Builder")
   const credentials = new ServicePrincipalCredentials({
     clientId: process.env.ADOBE_CLIENT_ID,
     clientSecret: process.env.ADOBE_CLIENT_SECRET
   });
 
-  const pdfServices = new PDFServices({ credentials });
+  // 2. Set up the custom timeout rules (60 seconds for connect, 5 mins for reading)
+  const clientConfig = new ClientConfig({
+    connectTimeout: 60000,
+    readTimeout: 300000
+  });
+
+  // 3. Pass BOTH credentials and clientConfig into PDFServices
+  const pdfServices = new PDFServices({ 
+    credentials, 
+    clientConfig 
+  });
 
   // convert multer's Buffer to a Node Stream (Required in V4)
   const readStream = Readable.from(fileBuffer);
