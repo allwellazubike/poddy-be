@@ -21,8 +21,9 @@ export async function extractPDF(fileBuffer) {
 
   // 2. Set up the custom timeout rules (60 seconds for connect, 5 mins for reading)
   const clientConfig = new ClientConfig({
-    connectTimeout: 60000,
-    readTimeout: 300000
+    timeout: 300000,       // wait 5 full minutes before crashing
+    connectTimeout: 60000, // wait 60 seconds to establish a connection
+    readTimeout: 300000    
   });
 
   // 3. Pass BOTH credentials and clientConfig into PDFServices
