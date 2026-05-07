@@ -1,7 +1,7 @@
 import { Readable } from 'stream';
 import adobeSdk from "@adobe/pdfservices-node-sdk";
 
-// we added ClientConfig to the imports here
+// we added clientConfig to the imports here
 const { 
   ServicePrincipalCredentials, 
   PDFServices, 
