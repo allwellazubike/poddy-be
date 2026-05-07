@@ -19,7 +19,7 @@ export async function extractPDF(fileBuffer) {
     clientSecret: process.env.ADOBE_CLIENT_SECRET
   });
 
-  // 2. Set up the custom timeout rules (60 seconds for connect, 5 mins for reading)
+  // set up the custom timeout rules (60 seconds for connect, 5 mins for reading)
   const clientConfig = new ClientConfig({
     timeout: 300000,       // wait 5 full minutes before crashing
     connectTimeout: 60000, // wait 60 seconds to establish a connection
