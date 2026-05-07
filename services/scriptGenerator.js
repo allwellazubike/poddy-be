@@ -4,7 +4,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-export async function generatePodcastScript(extractedData) {
+export async function generatePodcastScript(extractedData, customPrompt = '') {
   const elements = extractedData?.elements || [];
   const rawText = elements
     .filter(el => el.Text)
@@ -23,7 +23,24 @@ export async function generatePodcastScript(extractedData) {
     wordCount < 3000 ? '28–36' :
     '38–48';
 
+  // Build the optional user override block
+  const userOverrideBlock = customPrompt.trim()
+    ? `
+    ╔═══════════════════════════════════════╗
+    ║  CRITICAL USER OVERRIDE INSTRUCTIONS  ║
+    ╚═══════════════════════════════════════╝
+    The user who uploaded this document has provided the following special instructions.
+    You MUST strictly obey these instructions regarding scope, tone, or focus.
+    These take priority over any conflicting default behavior below.
+
+    USER INSTRUCTIONS: ${customPrompt.trim()}
+
+    ═══════════════════════════════════════
+    `
+    : '';
+
   const prompt = `
+    ${userOverrideBlock}
     You are producing a deeply educational podcast episode for a study website — think NotebookLM Audio Overview, 
     but built specifically to help students truly understand their course material, not just enjoy listening.
 
@@ -149,8 +166,11 @@ export async function generatePodcastScript(extractedData) {
     - NO markdown formatting of any kind — no *asterisks*, no **bold**, 
     - NO backticks, no hyphens as bullet points. Plain spoken words only.
 
-    LENGTH
+    LENGTH (NON-NEGOTIABLE — STRICT LIMIT)
     - Target: ${targetTurns} dialogue turns total.
+    - The ENTIRE script (all speakers, all turns combined) MUST NOT exceed 750 words.
+      This is a hard, non-negotiable ceiling. 750 words = exactly 5 minutes of spoken audio.
+      If you exceed 750 words, the audio will be cut off and the episode will be ruined.
     - Quality over quantity. Fewer, richer exchanges beat exhaustive coverage.
 
     ═══════════════════════════════════════

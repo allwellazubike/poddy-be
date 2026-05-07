@@ -8,7 +8,7 @@ import { generatePodcastScript } from '../services/scriptGenerator.js';
 import { synthesizePodcast } from '../services/ttsSynthesizer.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 // POST /api/podcasts/upload
 router.post('/upload', upload.single('pdf'), async (req, res) => {
@@ -17,6 +17,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
   }
 
   const userId = req.auth.userId; 
+  const customPrompt = req.body.customPrompt || '';
   const podcastId = uuidv4();
 
   try {
@@ -27,7 +28,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
     `;
 
     // We don't 'await' it so the user gets an immediate response
-    processExtraction(podcastId, req.file.buffer).catch(err => {
+    processExtraction(podcastId, req.file.buffer, customPrompt).catch(err => {
       console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
     });
 
@@ -45,7 +46,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
 });
 
 // adobe handles extracting and gemini handles scripting 
-async function processExtraction(podcastId, fileBuffer) {
+async function processExtraction(podcastId, fileBuffer, customPrompt) {
   try {
     console.log(`\n--- 🚀 Starting Pipeline for: ${podcastId} ---`);
 
@@ -65,7 +66,7 @@ async function processExtraction(podcastId, fileBuffer) {
 
     // phase 2 gemini
     console.log("Gemini is writing the script...");
-    const scriptJson = await generatePodcastScript(extractedData);
+    const scriptJson = await generatePodcastScript(extractedData, customPrompt);
     console.log("Script generated.");
     
     // save script and mark as ready for TTS
