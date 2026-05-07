@@ -26,7 +26,7 @@ export async function extractPDF(fileBuffer) {
     readTimeout: 300000    
   });
 
-  // 3. Pass BOTH credentials and clientConfig into PDFServices
+  // pass BOTH credentials and clientConfig into PDFServices
   const pdfServices = new PDFServices({ 
     credentials, 
     clientConfig 
