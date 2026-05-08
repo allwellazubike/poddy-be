@@ -32,7 +32,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
       console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
     });
 
-    // 3. Respond to client
+    // respond to client
     res.status(202).json({
       id: podcastId,
       status: 'uploaded',
