@@ -29,7 +29,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
 
     // we don't 'await' it so the user gets an immediate response
     processExtraction(podcastId, req.file.buffer, customPrompt).catch(err => {
-      console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
+      console.error(`Critical Pipeline Error for ${podcastId}:`, err);
     });
 
     // respond to client
@@ -40,7 +40,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
     });
 
   } catch (error) {
-    console.error("🔴 Failed to initialize upload:", error);
+    console.error(" Failed to initialize upload:", error);
     res.status(500).json({ error: 'Internal Server Error' });
   }
 });
