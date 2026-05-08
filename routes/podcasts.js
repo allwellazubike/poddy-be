@@ -6,7 +6,6 @@ import { extractPDF } from '../services/pdfExtractor.js';
 import { generatePodcastScript } from '../services/scriptGenerator.js'; 
 import { synthesizePodcast } from '../services/ttsSynthesizer.js';
 
-
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
