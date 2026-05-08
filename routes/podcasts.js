@@ -89,7 +89,7 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
       WHERE id = ${podcastId}
     `;
 
-    console.log(`--- ✨ SUCCESS: ${podcastId} is fully complete! ---\n`);
+    console.log(`--- SUCCESS: ${podcastId} is fully complete! ---\n`);
 
   } catch (error) {
     console.error(`\n PIPELINE CRASHED for ${podcastId}:`);
