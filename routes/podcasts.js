@@ -48,7 +48,7 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
 // adobe handles extracting and gemini handles scripting 
 async function processExtraction(podcastId, fileBuffer, customPrompt) {
   try {
-    console.log(`\n--- 🚀 Starting Pipeline for: ${podcastId} ---`);
+    console.log(`\n--- Starting Pipeline for: ${podcastId} ---`);
 
     // phase 1 adobe
     await sql`UPDATE podcasts SET status = 'extracting' WHERE id = ${podcastId}`;
