@@ -92,7 +92,7 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
     console.log(`--- ✨ SUCCESS: ${podcastId} is fully complete! ---\n`);
 
   } catch (error) {
-    console.error(`\n🔴 PIPELINE CRASHED for ${podcastId}:`);
+    console.error(`\n PIPELINE CRASHED for ${podcastId}:`);
     console.error(error);
     await sql`UPDATE podcasts SET status = 'failed' WHERE id = ${podcastId}`;
   }
