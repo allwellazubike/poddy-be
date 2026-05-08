@@ -16,18 +16,18 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
     return res.status(400).json({ error: 'No PDF file uploaded.' });
   }
 
-  const userId = req.auth.userId; 
+  const userId = req.auth.userId;
   const customPrompt = req.body.customPrompt || '';
   const podcastId = uuidv4();
 
   try {
-    // 1. Initial Insert
+    // initial Insert
     await sql`
       INSERT INTO podcasts (id, user_id, original_filename, status)
       VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded')
     `;
 
-    // We don't 'await' it so the user gets an immediate response
+    // we don't 'await' it so the user gets an immediate response
     processExtraction(podcastId, req.file.buffer, customPrompt).catch(err => {
       console.error(`🔴 Critical Pipeline Error for ${podcastId}:`, err);
     });
