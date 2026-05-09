@@ -63,7 +63,7 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
       WHERE id = ${podcastId}
     `;
 
-    // phase 2 gemini
+    // phase 2 gemini script generator 
     console.log("Gemini is writing the script...");
     const scriptJson = await generatePodcastScript(extractedData, customPrompt);
     console.log("Script generated.");
