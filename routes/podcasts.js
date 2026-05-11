@@ -103,9 +103,8 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
 }
 
 // GET /api/podcasts/:id/status
-// GET /api/podcasts/:id/status
 router.get('/:id/status', async (req, res) => {
-  // 1. We added audio_url to the query
+  // added audio url to the query
   const [podcast] = await sql`
     SELECT id, status, audio_url FROM podcasts
     WHERE id = ${req.params.id} AND user_id = ${req.auth.userId}
@@ -119,7 +118,7 @@ router.get('/:id/status', async (req, res) => {
   res.json({ 
     id: podcast.id, 
     status: podcast.status,
-    audioUrl: podcast.audio_url // This will naturally be null until the status is 'done'
+    audioUrl: podcast.audio_url
   });
 });
 
