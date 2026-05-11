@@ -18,13 +18,17 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
 
   const userId = req.auth.userId;
   const customPrompt = req.body.customPrompt || '';
+  
+  // 🚨 NEW: Extract the public toggle from the frontend (FormData sends it as a string)
+  const isPublic = req.body.isPublic === 'true'; 
+  
   const podcastId = uuidv4();
 
   try {
-    // initial Insert
+    // 🚨 NEW: Added is_public to the initial Insert
     await sql`
-      INSERT INTO podcasts (id, user_id, original_filename, status)
-      VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded')
+      INSERT INTO podcasts (id, user_id, original_filename, status, is_public)
+      VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded', ${isPublic})
     `;
 
     // we don't 'await' it so the user gets an immediate response
@@ -76,7 +80,7 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
       WHERE id = ${podcastId}
     `;
 
-// phase 3 deepgram TTS
+    // phase 3 deepgram TTS
     console.log("Deepgram is generating the audio...");
     const audioFilename = `${podcastId}.mp3`;
     
@@ -120,6 +124,37 @@ router.get('/:id/status', async (req, res) => {
     status: podcast.status,
     audioUrl: podcast.audio_url
   });
+});
+
+// 🚨 NEW: GET /api/podcasts (The "My Library" route)
+router.get('/', async (req, res) => {
+  try {
+    const podcasts = await sql`
+      SELECT id, original_filename, status, audio_url, created_at, is_public 
+      FROM podcasts 
+      WHERE user_id = ${req.auth.userId}
+      ORDER BY created_at DESC
+    `;
+    res.json(podcasts);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch your library' });
+  }
+});
+
+// 🚨 NEW: GET /api/podcasts/feed (The "Community Feed" route)
+router.get('/feed', async (req, res) => {
+  try {
+    const feed = await sql`
+      SELECT id, original_filename, status, audio_url, created_at 
+      FROM podcasts 
+      WHERE is_public = true AND status = 'done'
+      ORDER BY created_at DESC
+      LIMIT 50
+    `;
+    res.json(feed);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch community feed' });
+  }
 });
 
 export default router;
