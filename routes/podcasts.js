@@ -5,6 +5,7 @@ import sql from '../config/neon.js';
 import { extractPDF } from '../services/pdfExtractor.js';
 import { generatePodcastScript } from '../services/scriptGenerator.js'; 
 import { synthesizePodcast } from '../services/ttsSynthesizer.js';
+import { uploadAudioToCloudinary } from '../services/uploader.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
