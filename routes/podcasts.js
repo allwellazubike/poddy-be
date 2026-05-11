@@ -76,20 +76,24 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
       WHERE id = ${podcastId}
     `;
 
-    // phase 3 deepgram TTS
+// phase 3 deepgram TTS
     console.log("Deepgram is generating the audio...");
-    // We name the file the same as the podcast ID for easy retrieval
     const audioFilename = `${podcastId}.mp3`;
-    const finalAudioPath = await synthesizePodcast(scriptJson, 'audio', audioFilename);
+    
+    // 1. Generate the local file
+    const localAudioPath = await synthesizePodcast(scriptJson, 'audio', audioFilename);
 
-    // save final audio path and mark as complete
+    // 2. Upload to Cloudinary and delete the local file
+    const cloudAudioUrl = await uploadAudioToCloudinary(localAudioPath);
+
+    // 3. Save the CLOUD URL to your Neon Database
     await sql`
       UPDATE podcasts 
-      SET audio_url = ${finalAudioPath}, status = 'done' 
+      SET audio_url = ${cloudAudioUrl}, status = 'done' 
       WHERE id = ${podcastId}
     `;
 
-    console.log(`--- SUCCESS: ${podcastId} is fully complete! ---\n`);
+    console.log(`--- SUCCESS: ${podcastId} is fully complete and in the cloud! ---\n`);
 
   } catch (error) {
     console.error(`\n PIPELINE CRASHED for ${podcastId}:`);
@@ -99,9 +103,11 @@ async function processExtraction(podcastId, fileBuffer, customPrompt) {
 }
 
 // GET /api/podcasts/:id/status
+// GET /api/podcasts/:id/status
 router.get('/:id/status', async (req, res) => {
+  // 1. We added audio_url to the query
   const [podcast] = await sql`
-    SELECT id, status FROM podcasts
+    SELECT id, status, audio_url FROM podcasts
     WHERE id = ${req.params.id} AND user_id = ${req.auth.userId}
   `;
 
@@ -109,8 +115,12 @@ router.get('/:id/status', async (req, res) => {
     return res.status(404).json({ error: 'Podcast not found or access denied.' });
   }
 
-  res.json({ id: podcast.id, status: podcast.status });
-
+  //send audio_url back to the frontend
+  res.json({ 
+    id: podcast.id, 
+    status: podcast.status,
+    audioUrl: podcast.audio_url // This will naturally be null until the status is 'done'
+  });
 });
 
 export default router;
