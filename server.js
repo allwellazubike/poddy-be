@@ -16,8 +16,8 @@ const mockAuth = (req, res, next) => {
   next();
 };
 
-// app.use('/api/podcasts', mockAuth, podcastRoutes);
-app.use('/api/podcasts', requireAuth(), podcastRoutes);
+app.use('/api/podcasts', mockAuth, podcastRoutes);
+// app.use('/api/podcasts', requireAuth(), podcastRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
