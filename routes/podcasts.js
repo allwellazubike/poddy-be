@@ -21,14 +21,15 @@ router.post('/upload', upload.single('pdf'), async (req, res) => {
   
   // 🚨 NEW: Extract the public toggle from the frontend (FormData sends it as a string)
   const isPublic = req.body.isPublic === 'true'; 
+  const category = req.body.category || 'General';
   
   const podcastId = uuidv4();
 
   try {
     // 🚨 NEW: Added is_public to the initial Insert
     await sql`
-      INSERT INTO podcasts (id, user_id, original_filename, status, is_public)
-      VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded', ${isPublic})
+      INSERT INTO podcasts (id, user_id, original_filename, status, is_public, category)
+      VALUES (${podcastId}, ${userId}, ${req.file.originalname}, 'uploaded', ${isPublic}, ${category})
     `;
 
     // we don't 'await' it so the user gets an immediate response
@@ -130,7 +131,7 @@ router.get('/:id/status', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const podcasts = await sql`
-      SELECT id, original_filename, status, audio_url, created_at 
+      SELECT id, original_filename, status, audio_url, created_at, category
       FROM podcasts 
       WHERE user_id = ${req.auth.userId}
       ORDER BY created_at DESC
@@ -145,13 +146,34 @@ router.get('/', async (req, res) => {
 // 🚨 NEW: GET /api/podcasts/feed (The "Community Feed" route)
 router.get('/feed', async (req, res) => {
   try {
-    const feed = await sql`
-      SELECT id, original_filename, status, audio_url, created_at 
-      FROM podcasts 
-      WHERE is_public = true AND status = 'done'
-      ORDER BY created_at DESC
-      LIMIT 50
-    `;
+    const { category, random } = req.query;
+    let feed;
+    
+    if (category) {
+      feed = await sql`
+        SELECT id, original_filename, status, audio_url, created_at, category
+        FROM podcasts 
+        WHERE is_public = true AND status = 'done' AND category = ${category}
+        ORDER BY created_at DESC
+        LIMIT 50
+      `;
+    } else if (random === 'true') {
+      feed = await sql`
+        SELECT id, original_filename, status, audio_url, created_at, category
+        FROM podcasts 
+        WHERE is_public = true AND status = 'done'
+        ORDER BY RANDOM()
+        LIMIT 10
+      `;
+    } else {
+      feed = await sql`
+        SELECT id, original_filename, status, audio_url, created_at, category
+        FROM podcasts 
+        WHERE is_public = true AND status = 'done'
+        ORDER BY created_at DESC
+        LIMIT 50
+      `;
+    }
     res.json(feed);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch community feed' });
