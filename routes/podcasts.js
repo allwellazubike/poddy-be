@@ -130,13 +130,14 @@ router.get('/:id/status', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const podcasts = await sql`
-      SELECT id, original_filename, status, audio_url, created_at, is_public 
+      SELECT id, original_filename, status, audio_url, created_at 
       FROM podcasts 
       WHERE user_id = ${req.auth.userId}
       ORDER BY created_at DESC
     `;
     res.json(podcasts);
   } catch (error) {
+    console.error("GET / library error:", error);
     res.status(500).json({ error: 'Failed to fetch your library' });
   }
 });

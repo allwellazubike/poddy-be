@@ -1,23 +1,21 @@
-import 'dotenv/config'; 
-import express from 'express';
-import cors from 'cors';
-import { clerkMiddleware, requireAuth } from '@clerk/express';
-import podcastRoutes from './routes/podcasts.js';
+
+import cors from "cors";
+import "dotenv/config";
+import express from "express";
+import authRoutes from "./routes/auth.js";
+import podcastRoutes from "./routes/podcasts.js";
+import auth from "./middleware/auth.js";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-app.use(clerkMiddleware());
+// Public auth routes (register / login)
+app.use("/api/auth", authRoutes);
 
-const mockAuth = (req, res, next) => {
-  req.auth = { userId: 'postman-test-user-123' };
-  next();
-};
-
-app.use('/api/podcasts', mockAuth, podcastRoutes);
-// app.use('/api/podcasts', requireAuth(), podcastRoutes);
+// Protected podcast routes — JWT required
+app.use("/api/podcasts", auth, podcastRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
