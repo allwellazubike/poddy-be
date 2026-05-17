@@ -93,7 +93,7 @@ export async function synthesizePodcast(script, outputDir = 'audio', outputFilen
     await mergeAudioBuffers(chunkPaths, finalPath);
   }
 
-  // Clean up the temporary single-line files
+  // clean up the temporary single-line files
   await Promise.all(chunkPaths.map(p => fs.unlink(p).catch(() => {})));
 
   console.log(` TTS: Final podcast ready at -> ${finalPath}`);
