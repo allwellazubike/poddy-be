@@ -9,16 +9,16 @@ import sql from "./config/neon.js";
 
 const app = express();
 
-// Temporary migration
+// temporary migration
 sql`ALTER TABLE podcasts ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'General'`.catch(console.error);
 
 app.use(cors());
 app.use(express.json());
 
-// Public auth routes (register / login)
+// public auth routes (register / login)
 app.use("/api/auth", authRoutes);
 
-// Protected podcast routes — JWT required
+// protected podcast routes JWT required
 app.use("/api/podcasts", auth, podcastRoutes);
 
 const PORT = process.env.PORT || 5000;
