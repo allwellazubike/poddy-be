@@ -143,13 +143,25 @@ router.get('/', async (req, res) => {
   }
 });
 
-// 🚨 NEW: GET /api/podcasts/feed (The "Community Feed" route)
+// 🚨 NEW: GET /api/podcasts/feed (The "Community Feed" & Search route)
 router.get('/feed', async (req, res) => {
   try {
-    const { category, random } = req.query;
+    const { category, random, q } = req.query;
     let feed;
     
-    if (category) {
+    if (q) {
+      // Search functionality
+      const searchQuery = `%${q}%`;
+      feed = await sql`
+        SELECT id, original_filename, status, audio_url, created_at, category
+        FROM podcasts 
+        WHERE is_public = true 
+          AND status = 'done' 
+          AND (original_filename ILIKE ${searchQuery} OR category ILIKE ${searchQuery})
+        ORDER BY created_at DESC
+        LIMIT 50
+      `;
+    } else if (category) {
       feed = await sql`
         SELECT id, original_filename, status, audio_url, created_at, category
         FROM podcasts 
@@ -176,6 +188,7 @@ router.get('/feed', async (req, res) => {
     }
     res.json(feed);
   } catch (error) {
+    console.error("GET /feed error:", error);
     res.status(500).json({ error: 'Failed to fetch community feed' });
   }
 });
